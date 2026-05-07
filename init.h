@@ -24,6 +24,9 @@ extern BITMAP* saut_gauche[2];
 /* sprites des bulles (3 tailles) */
 extern BITMAP* bulles_img[3];
 
+/* sprites du tir (3 frames) */
+extern BITMAP* tir_img[3];
+
 /* sprite du boss */
 extern BITMAP* boss_img;
 

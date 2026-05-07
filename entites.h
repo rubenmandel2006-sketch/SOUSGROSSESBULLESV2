@@ -47,6 +47,8 @@ typedef struct {
     int x, y;
     int tx, ty;
     int active;
+    int frame;      /* L'image de l'animation en cours (0, 1 ou 2) */
+    int compteur;   /* Un timer pour contrôler la vitesse de l'animation */
 } Projectile;
 
 /* Le boss */
@@ -93,12 +95,12 @@ typedef struct {
 void init_joueur(Joueur* j);
 
 /* Creation des tableaux dynamiques avec malloc */
-Bulle*      creer_bulles(void);
+Bulle* creer_bulles(void);
 Projectile* creer_tirs(void);
-Particule*  creer_particules(void);
+Particule* creer_particules(void);
 PopupScore* creer_popups(void);
-Etoile*     creer_etoiles(void);
-Boss*       creer_boss(void);
+Etoile* creer_etoiles(void);
+Boss* creer_boss(void);
 
 /* On libere la memoire */
 void detruire_bulles(Bulle* b);

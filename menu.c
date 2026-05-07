@@ -11,11 +11,32 @@
 /* Le menu utilise des etoiles pour son fond */
 static Etoile* etoiles_menu = NULL;
 
-/* Texte ombre utilitaire */
+/* Texte ombre utilitaire (taille normale) */
 static void texte_o(int x, int y, const char* t, int r, int g, int b)
 {
     textout_centre_ex(page, font, t, x + 2, y + 2, makecol(0, 0, 0), -1);
     textout_centre_ex(page, font, t, x, y, makecol(r, g, b), -1);
+}
+
+/* NOUVEAU : Fonction magique pour écrire en GROS dans le menu */
+static void texte_o_geant(int x, int y, const char* t, int r, int g, int b, float echelle)
+{
+    int largeur_normale = strlen(t) * 8;
+    int hauteur_normale = 8;
+    int nouvelle_largeur = (int)(largeur_normale * echelle);
+    int nouvelle_hauteur = (int)(hauteur_normale * echelle);
+
+    BITMAP* temp = create_bitmap(largeur_normale + 2, hauteur_normale + 2);
+    clear_to_color(temp, makecol(255, 0, 255)); /* Fond magenta pour la transparence */
+
+    /* On ecrit le texte avec l'ombre sur cette petite image */
+    textout_ex(temp, font, t, 1, 1, makecol(0, 0, 0), -1);
+    textout_ex(temp, font, t, 0, 0, makecol(r, g, b), -1);
+
+    /* On l'affiche en l'etirant */
+    stretch_sprite(page, temp, x - (nouvelle_largeur / 2), y - (nouvelle_hauteur / 2), nouvelle_largeur, nouvelle_hauteur);
+
+    destroy_bitmap(temp);
 }
 
 /* On dessine un fond stylise pour le menu */
@@ -51,6 +72,10 @@ int menu_principal(void)
     int fini;
     int oy;
 
+    /* Espacement pour les menus geants */
+    int start_y = 300;
+    int step = 60;
+
     choix = 1;
     fini = 0;
 
@@ -59,29 +84,28 @@ int menu_principal(void)
     while (fini == 0) {
         fond_menu();
 
-        /* gros titre qui flotte */
+        /* gros titre qui flotte (Echelle 5.0 et 2.5) */
         oy = (int)(10 * sin(g_tick * 0.05));
-        texte_o(LARGEUR / 2 + 1, 130 + oy, "SUPER  BULLES", 100, 220, 255);
-        texte_o(LARGEUR / 2, 160 + oy, "* * *  v2  * * *", 255, 200, 100);
+        texte_o_geant(LARGEUR / 2, 120 + oy, "SUPER BULLES", 100, 220, 255, 5.0);
+        texte_o_geant(LARGEUR / 2, 180 + oy, "* * * v2  * * *", 255, 200, 100, 2.5);
 
-        /* les choix */
-        if (choix == 1) texte_o(LARGEUR / 2, 290, "> 1. Lire les regles <", 255, 255, 100);
-        else            texte_o(LARGEUR / 2, 290, "1. Lire les regles", 220, 220, 220);
+        /* les choix (Echelle 2.5) */
+        if (choix == 1) texte_o_geant(LARGEUR / 2, start_y, "> 1. Lire les regles <", 255, 255, 100, 2.5);
+        else            texte_o_geant(LARGEUR / 2, start_y, "1. Lire les regles", 220, 220, 220, 2.5);
 
-        if (choix == 2) texte_o(LARGEUR / 2, 330, "> 2. Nouvelle partie <", 255, 255, 100);
-        else            texte_o(LARGEUR / 2, 330, "2. Nouvelle partie", 220, 220, 220);
+        if (choix == 2) texte_o_geant(LARGEUR / 2, start_y + step, "> 2. Nouvelle partie <", 255, 255, 100, 2.5);
+        else            texte_o_geant(LARGEUR / 2, start_y + step, "2. Nouvelle partie", 220, 220, 220, 2.5);
 
-        if (choix == 3) texte_o(LARGEUR / 2, 370, "> 3. Reprendre une partie <", 255, 255, 100);
-        else            texte_o(LARGEUR / 2, 370, "3. Reprendre une partie", 220, 220, 220);
+        if (choix == 3) texte_o_geant(LARGEUR / 2, start_y + step*2, "> 3. Reprendre <", 255, 255, 100, 2.5);
+        else            texte_o_geant(LARGEUR / 2, start_y + step*2, "3. Reprendre", 220, 220, 220, 2.5);
 
-        if (choix == 4) texte_o(LARGEUR / 2, 410, "> 4. Meilleurs scores <", 255, 255, 100);
-        else            texte_o(LARGEUR / 2, 410, "4. Meilleurs scores", 220, 220, 220);
+        if (choix == 4) texte_o_geant(LARGEUR / 2, start_y + step*3, "> 4. Top Scores <", 255, 255, 100, 2.5);
+        else            texte_o_geant(LARGEUR / 2, start_y + step*3, "4. Top Scores", 220, 220, 220, 2.5);
 
-        if (choix == 5) texte_o(LARGEUR / 2, 450, "> 5. Quitter <", 255, 255, 100);
-        else            texte_o(LARGEUR / 2, 450, "5. Quitter", 220, 220, 220);
+        if (choix == 5) texte_o_geant(LARGEUR / 2, start_y + step*4, "> 5. Quitter <", 255, 255, 100, 2.5);
+        else            texte_o_geant(LARGEUR / 2, start_y + step*4, "5. Quitter", 220, 220, 220, 2.5);
 
-        texte_o(LARGEUR / 2, 600, "FLECHES haut/bas pour choisir, ENTREE pour valider",
-                180, 180, 200);
+        texte_o_geant(LARGEUR / 2, 650, "FLECHES : Choisir  |  ENTREE : Valider", 180, 180, 200, 1.5);
 
         afficher_ecran();
 
@@ -120,23 +144,26 @@ void saisir_pseudo(char* pseudo)
     while (fini == 0) {
         fond_menu();
 
-        texte_o(LARGEUR / 2, 250, "Entre ton pseudo :", 255, 255, 255);
+        /* Titre plus gros */
+        texte_o_geant(LARGEUR / 2, 200, "Entre ton pseudo :", 255, 255, 255, 3.0);
 
         /* zone de saisie */
-        rectfill(page, LARGEUR / 2 - 200, 320, LARGEUR / 2 + 200, 360, makecol(30, 30, 60));
-        rect(page, LARGEUR / 2 - 200, 320, LARGEUR / 2 + 200, 360, makecol(255, 255, 255));
-        texte_o(LARGEUR / 2, 333, pseudo, 255, 255, 100);
+        rectfill(page, LARGEUR / 2 - 200, 300, LARGEUR / 2 + 200, 360, makecol(30, 30, 60));
+        rect(page, LARGEUR / 2 - 200, 300, LARGEUR / 2 + 200, 360, makecol(255, 255, 255));
 
-        /* curseur clignotant */
+        /* Affichage du pseudo en gros */
+        texte_o_geant(LARGEUR / 2, 330, pseudo, 255, 255, 100, 3.0);
+
+        /* curseur clignotant adapte au gros texte */
         if ((g_tick / 20) % 2 == 0 && i < 20) {
-            int largeur_texte = i * 8;
+            int largeur_texte = i * 24; /* 8 pixels * echelle 3.0 = 24 */
             line(page,
-                 LARGEUR / 2 + largeur_texte / 2 + 3, 328,
-                 LARGEUR / 2 + largeur_texte / 2 + 3, 352,
+                 LARGEUR / 2 + largeur_texte / 2 + 8, 315,
+                 LARGEUR / 2 + largeur_texte / 2 + 8, 345,
                  makecol(255, 255, 255));
         }
 
-        texte_o(LARGEUR / 2, 450, "ENTREE pour valider", 200, 200, 200);
+        texte_o_geant(LARGEUR / 2, 450, "ENTREE pour valider", 200, 200, 200, 2.0);
 
         afficher_ecran();
 
@@ -168,32 +195,23 @@ void afficher_regles(void)
     while (sortir == 0) {
         fond_menu();
 
-        texte_o(LARGEUR / 2, 80, "REGLES DU JEU", 255, 220, 80);
+        texte_o_geant(LARGEUR / 2, 80, "REGLES DU JEU", 255, 220, 80, 4.0);
 
-        textout_ex(page, font, "- Detruis toutes les bulles pour gagner le niveau",
-                   100, 160, makecol(255, 255, 255), -1);
-        textout_ex(page, font, "- Une grosse bulle se divise en 2 plus petites",
-                   100, 200, makecol(255, 255, 255), -1);
-        textout_ex(page, font, "- Touche par une bulle ou par le boss = mort",
-                   100, 240, makecol(255, 255, 255), -1);
-        textout_ex(page, font, "- Termine avant la fin du temps !",
-                   100, 280, makecol(255, 255, 255), -1);
-        textout_ex(page, font, "- 3 niveaux + 1 BOSS final",
-                   100, 320, makecol(255, 200, 100), -1);
+        texte_o_geant(LARGEUR / 2, 160, "- Detruis toutes les cibles pour gagner -", 255, 255, 255, 1.5);
+        texte_o_geant(LARGEUR / 2, 200, "- Une grosse cible se divise en 2 -", 255, 255, 255, 1.5);
+        texte_o_geant(LARGEUR / 2, 240, "- Touche par une cible ou le boss = mort -", 255, 255, 255, 1.5);
+        texte_o_geant(LARGEUR / 2, 280, "- Termine avant la fin du temps ! -", 255, 255, 255, 1.5);
 
-        textout_ex(page, font, "Score :", 100, 380, makecol(100, 255, 200), -1);
-        textout_ex(page, font, "  - Grosse bulle : 50 pts", 100, 410, makecol(255, 255, 255), -1);
-        textout_ex(page, font, "  - Bulle moyenne : 100 pts", 100, 430, makecol(255, 255, 255), -1);
-        textout_ex(page, font, "  - Petite bulle : 200 pts", 100, 450, makecol(255, 255, 255), -1);
-        textout_ex(page, font, "  - Boss touche : 200 pts", 100, 470, makecol(255, 255, 255), -1);
-        textout_ex(page, font, "  - Combo : multiplicateur si tu enchaines !", 100, 490, makecol(255, 200, 100), -1);
-        textout_ex(page, font, "  - Bonus de temps a la fin du niveau", 100, 510, makecol(255, 255, 255), -1);
+        texte_o_geant(LARGEUR / 2, 330, "3 niveaux + 1 BOSS final", 255, 200, 100, 2.0);
 
-        textout_ex(page, font, "Commandes :", 100, 560, makecol(100, 200, 255), -1);
-        textout_ex(page, font, "  Fleches : se deplacer    ESPACE : sauter    Q : tirer    ECHAP : quitter",
-                   100, 590, makecol(255, 255, 255), -1);
+        texte_o_geant(LARGEUR / 2, 400, "Score :", 100, 255, 200, 2.0);
+        texte_o_geant(LARGEUR / 2, 440, "Grosse cible : 50 | Moyenne : 100 | Petite : 200", 255, 255, 255, 1.5);
+        texte_o_geant(LARGEUR / 2, 480, "Combo : multiplicateur si tu enchaines !", 255, 200, 100, 1.5);
 
-        texte_o(LARGEUR / 2, 680, "Appuie sur ENTREE pour revenir", 200, 200, 200);
+        texte_o_geant(LARGEUR / 2, 550, "Commandes :", 100, 200, 255, 2.0);
+        texte_o_geant(LARGEUR / 2, 590, "FLECHES : bouger | ESPACE : sauter | A,Q,X : tirer", 255, 255, 255, 1.5);
+
+        texte_o_geant(LARGEUR / 2, 680, "Appuie sur ENTREE pour revenir", 200, 200, 200, 1.5);
 
         afficher_ecran();
 
@@ -221,28 +239,28 @@ void afficher_top_scores(void)
     while (sortir == 0) {
         fond_menu();
 
-        texte_o(LARGEUR / 2, 100, "TOP SCORES", 255, 220, 80);
-        texte_o(LARGEUR / 2, 140, "* * * * *", 100, 200, 255);
+        texte_o_geant(LARGEUR / 2, 100, "TOP SCORES", 255, 220, 80, 4.0);
+        texte_o_geant(LARGEUR / 2, 160, "* * * * *", 100, 200, 255, 2.0);
 
         if (n == 0) {
-            texte_o(LARGEUR / 2, 350, "Aucun score pour l'instant", 200, 200, 200);
-            texte_o(LARGEUR / 2, 380, "Joue une partie !", 200, 200, 200);
+            texte_o_geant(LARGEUR / 2, 350, "Aucun score pour l'instant", 200, 200, 200, 2.0);
+            texte_o_geant(LARGEUR / 2, 400, "Joue une partie !", 200, 200, 200, 2.0);
         } else {
             for (i = 0; i < n; i++) {
                 sprintf(ligne, "%d.  %-20s   %d", i + 1, scores[i].pseudo, scores[i].score);
                 if (i == 0) {
-                    texte_o(LARGEUR / 2, 220 + i * 50, ligne, 255, 220, 50);
+                    texte_o_geant(LARGEUR / 2, 240 + i * 60, ligne, 255, 220, 50, 2.0);
                 } else if (i == 1) {
-                    texte_o(LARGEUR / 2, 220 + i * 50, ligne, 200, 200, 200);
+                    texte_o_geant(LARGEUR / 2, 240 + i * 60, ligne, 200, 200, 200, 2.0);
                 } else if (i == 2) {
-                    texte_o(LARGEUR / 2, 220 + i * 50, ligne, 200, 130, 80);
+                    texte_o_geant(LARGEUR / 2, 240 + i * 60, ligne, 200, 130, 80, 2.0);
                 } else {
-                    texte_o(LARGEUR / 2, 220 + i * 50, ligne, 220, 220, 220);
+                    texte_o_geant(LARGEUR / 2, 240 + i * 60, ligne, 220, 220, 220, 2.0);
                 }
             }
         }
 
-        texte_o(LARGEUR / 2, 680, "Appuie sur ENTREE pour revenir", 200, 200, 200);
+        texte_o_geant(LARGEUR / 2, 680, "Appuie sur ENTREE pour revenir", 200, 200, 200, 1.5);
         afficher_ecran();
 
         if (key[KEY_ENTER]) sortir = 1;

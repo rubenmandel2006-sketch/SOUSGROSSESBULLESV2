@@ -22,6 +22,9 @@ BITMAP* saut_gauche[2];
 /* sprites des bulles */
 BITMAP* bulles_img[3];
 
+/* sprites du tir */
+BITMAP* tir_img[3];
+
 /* sprite du boss */
 BITMAP* boss_img = NULL;
 
@@ -33,8 +36,14 @@ void init_allegro(void)
     install_mouse();
     install_timer();
 
-    set_color_depth(32);
-    set_gfx_mode(GFX_AUTODETECT_WINDOWED, LARGEUR, HAUTEUR, 0, 0);
+    /* FIX : Utilisation de la profondeur des couleurs du bureau pour éviter les bugs graphiques */
+    set_color_depth(desktop_color_depth());
+
+    if(set_gfx_mode(GFX_AUTODETECT_WINDOWED, LARGEUR, HAUTEUR, 0, 0) != 0) {
+        allegro_message("problème mode graphique");
+        allegro_exit();
+        exit(EXIT_FAILURE);
+    }
 
     /* on cree le double buffer */
     page = create_bitmap(LARGEUR, HAUTEUR);
@@ -57,6 +66,7 @@ static void mettre_zero(void)
         marche_gauche[i] = NULL;
         saut_haut[i] = NULL;
         bulles_img[i] = NULL;
+        tir_img[i] = NULL; /* Initialisation à NULL */
     }
     for (i = 0; i < 2; i++) {
         saut_droite[i] = NULL;
@@ -104,6 +114,11 @@ void charger_images(void)
     bulles_img[1] = load_bitmap("images/bulle_m.bmp", NULL);
     bulles_img[2] = load_bitmap("images/bulle_g.bmp", NULL);
 
+    /* les tirs (animation en 3 images) */
+    tir_img[0] = load_bitmap("images/tir0.bmp", NULL);
+    tir_img[1] = load_bitmap("images/tir1.bmp", NULL);
+    tir_img[2] = load_bitmap("images/tir2.bmp", NULL);
+
     /* le boss */
     boss_img = load_bitmap("images/boss.bmp", NULL);
 }
@@ -132,6 +147,7 @@ void liberer_images(void)
         liberer(&marche_gauche[i]);
         liberer(&saut_haut[i]);
         liberer(&bulles_img[i]);
+        liberer(&tir_img[i]); /* Libération de la mémoire du tir */
     }
     for (i = 0; i < 2; i++) {
         liberer(&saut_droite[i]);

@@ -17,34 +17,54 @@ static int points_bulle(int taille)
 }
 
 /* Pour mettre les bulles au depart selon le niveau */
+/* Pour mettre les bulles au depart selon le niveau */
 void init_bulles_niveau(Bulle* b, int niveau)
 {
     int i;
+    int nb_meteores = 0;
+    int espacement_y = 400; /* La distance en hauteur entre chaque meteorite */
 
     /* on remet a 0 toutes les bulles */
     for (i = 0; i < MAX_BULLES; i++) {
         b[i].active = 0;
     }
 
-    /* niveau 1 : 2 grosses bulles */
+    /* 1. ON CHOISIT COMBIEN ON EN VEUT SELON LE NIVEAU */
     if (niveau == 1) {
-        ajouter_bulle(b, 200, 200, 2, 0, 0);
-        ajouter_bulle(b, 700, 200, 2, 1, 1);
+        nb_meteores = 5;
+        espacement_y = 500; /* Assez espacées pour un début tranquille */
+    }
+    else if (niveau == 2) {
+        nb_meteores = 10;
+        espacement_y = 400; /* Un peu plus rapprochées */
+    }
+    else if (niveau == 3) {
+        nb_meteores = 15;
+        espacement_y = 300; /* Pluie dense ! */
     }
 
-    /* niveau 2 : 3 bulles */
-    if (niveau == 2) {
-        ajouter_bulle(b, 150, 200, 2, 0, 0);
-        ajouter_bulle(b, 600, 250, 2, 1, 2);
-        ajouter_bulle(b, 400, 150, 1, 0, 1);
-    }
+    // Bulles dans ciel
+    for (i = 0; i < nb_meteores; i++) {
 
-    /* niveau 3 : 4 bulles */
-    if (niveau == 3) {
-        ajouter_bulle(b, 120, 180, 2, 0, 0);
-        ajouter_bulle(b, 850, 220, 2, 1, 1);
-        ajouter_bulle(b, 350, 150, 1, 0, 2);
-        ajouter_bulle(b, 650, 150, 1, 1, 3);
+        /* Position aléatoire */
+        int pos_x = 50 + rand() % (LARGEUR - 100);
+
+        /* Position Y : on les empile de plus en plus haut dans le ciel */
+        /* La 1ère sera à 80, la 2ème à -320, la 3ème à -720, etc. */
+        int pos_y = 80 - (i * espacement_y);
+
+        /* Taille : on choisit de faire surtout des Grosses (2), mais parfois des moyennes (1) */
+        int taille = 2;
+        if (rand() % 3 == 0) { /* 1 chance sur 3 d'être moyenne */
+            taille = 1;
+        }
+
+        /* Direction et couleur aléatoires */
+        int direction = rand() % 2;
+        int couleur = rand() % 4;
+
+        /* On l'ajoute au jeu ! */
+        ajouter_bulle(b, pos_x, pos_y, taille, direction, couleur);
     }
 }
 
@@ -74,6 +94,10 @@ void bouger_bulles(Bulle* b)
             /* gravite */
             b[i].vy = b[i].vy + 0.22;
 
+            if (b[i].vy > 12) {
+                b[i].vy = 12;
+            }
+
             /* rebond mur gauche / droite */
             if (b[i].x < 0) {
                 b[i].x = 0;
@@ -84,8 +108,7 @@ void bouger_bulles(Bulle* b)
                 b[i].vx = -b[i].vx;
             }
 
-            /* rebond plafond */
-            if (b[i].y < PLAFOND) {
+            if (b[i].y < PLAFOND && b[i].y > 0 && b[i].vy < 0) {
                 b[i].y = PLAFOND;
                 b[i].vy = -b[i].vy;
             }
@@ -93,21 +116,32 @@ void bouger_bulles(Bulle* b)
             /* rebond sol */
             if (b[i].y + b[i].ty > SOL) {
                 b[i].y = SOL - b[i].ty;
-                if (b[i].taille == 0) b[i].vy = -7.0;
-                if (b[i].taille == 1) b[i].vy = -9.5;
-                if (b[i].taille == 2) b[i].vy = -11.5;
+                if (b[i].taille == 0) b[i].vy = -15;
+                if (b[i].taille == 1) b[i].vy = -14;
+                if (b[i].taille == 2) b[i].vy = -13;
             }
         }
     }
 }
 
-/* Pour faire bouger les tirs vers le haut */
+/* Pour faire bouger les tirs vers le haut et gérer l'animation */
 void bouger_tirs(Projectile* t)
 {
     int i;
     for (i = 0; i < MAX_TIRS; i++) {
         if (t[i].active == 1) {
             t[i].y = t[i].y - 10;
+
+            /* Gestion de l'animation du tir */
+            t[i].compteur = t[i].compteur + 1;
+            if (t[i].compteur > 3) { /* Change de frame tous les 3 cycles pour ne pas aller trop vite */
+                t[i].compteur = 0;
+                t[i].frame = t[i].frame + 1;
+                if (t[i].frame > 2) {
+                    t[i].frame = 0; /* Revient à la première frame */
+                }
+            }
+
             if (t[i].y < 0) {
                 t[i].active = 0;
             }

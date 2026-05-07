@@ -9,14 +9,14 @@ void deplacer_joueur(Joueur* j)
 
     /* fleche droite */
     if (key[KEY_RIGHT]) {
-        j->x = j->x + 5;
+        j->x = j->x + 15;
         j->direction = 0;
         bouge = 1;
     }
 
     /* fleche gauche */
     if (key[KEY_LEFT]) {
-        j->x = j->x - 5;
+        j->x = j->x - 15;
         j->direction = 1;
         bouge = 1;
     }
@@ -71,13 +71,13 @@ void gerer_tir(Joueur* j, Projectile* tirs)
     static int dernier = 0;
 
     /* on tire avec Q */
-    if (key[KEY_Q] && dernier == 0) {
+    if (key[KEY_W] && dernier == 0) {
         ajouter_tir(tirs, j->x + j->tx / 2 - 4, j->y);
         dernier = 1;
     }
 
     /* on attend que la touche soit relachee */
-    if (!key[KEY_Q]) {
+    if (!key[KEY_W]) {
         dernier = 0;
     }
 }

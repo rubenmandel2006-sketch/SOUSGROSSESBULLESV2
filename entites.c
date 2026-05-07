@@ -6,9 +6,9 @@
 void init_joueur(Joueur* j)
 {
     j->x = LARGEUR / 2;
-    j->y = SOL - 70;
-    j->tx = 50;
-    j->ty = 70;
+    j->y = SOL - 140;
+    j->tx = 100;
+    j->ty = 140;
     j->vie = 1;
     j->direction = 0;
     j->saut = 0;
@@ -37,8 +37,10 @@ Projectile* creer_tirs(void)
     tab = (Projectile*)malloc(sizeof(Projectile) * MAX_TIRS);
     for (i = 0; i < MAX_TIRS; i++) {
         tab[i].active = 0;
-        tab[i].tx = 8;
-        tab[i].ty = 22;
+        tab[i].tx = 25;
+        tab[i].ty = 50;
+        tab[i].frame = 0;     /* init frame à 0 */
+        tab[i].compteur = 0;  /* init timer à 0 */
     }
     return tab;
 }
@@ -112,9 +114,9 @@ void ajouter_bulle(Bulle* tab, int x, int y, int taille, int dir, int couleur)
             tab[i].couleur = couleur;
 
             /* taille du sprite selon le type */
-            if (taille == 0) { tab[i].tx = 24; tab[i].ty = 24; }
-            if (taille == 1) { tab[i].tx = 42; tab[i].ty = 42; }
-            if (taille == 2) { tab[i].tx = 64; tab[i].ty = 64; }
+            if (taille == 0) { tab[i].tx = 60; tab[i].ty = 60; }
+            if (taille == 1) { tab[i].tx = 120; tab[i].ty = 120; }
+            if (taille == 2) { tab[i].tx = 180; tab[i].ty = 180; }
 
             /* vitesse selon la direction */
             if (dir == 0) {
@@ -137,6 +139,8 @@ void ajouter_tir(Projectile* tab, int x, int y)
             tab[i].active = 1;
             tab[i].x = x;
             tab[i].y = y;
+            tab[i].frame = 0;      /* On commence à la première image */
+            tab[i].compteur = 0;   /* On remet le timer à zéro */
             return;
         }
     }

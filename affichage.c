@@ -4,7 +4,28 @@
 #include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
+/* Fonction magique pour écrire en GROS sans fichier de police externe */
+static void texte_centre_geant(int x, int y, const char* t, int r, int g, int b, float echelle)
+{
+    int largeur_normale = strlen(t) * 8; /* Une lettre fait 8 pixels de large */
+    int hauteur_normale = 8;             /* Une lettre fait 8 pixels de haut */
+    int nouvelle_largeur = (int)(largeur_normale * echelle);
+    int nouvelle_hauteur = (int)(hauteur_normale * echelle);
 
+    /* On cree une petite image temporaire transparente (magenta) */
+    BITMAP* temp = create_bitmap(largeur_normale + 2, hauteur_normale + 2);
+    clear_to_color(temp, makecol(255, 0, 255));
+
+    /* On ecrit le texte avec l'ombre sur cette petite image */
+    textout_ex(temp, font, t, 1, 1, makecol(0, 0, 0), -1);
+    textout_ex(temp, font, t, 0, 0, makecol(r, g, b), -1);
+
+    /* On l'affiche sur l'ecran en l'etirant (stretch_sprite s'occupe de la transparence) */
+    stretch_sprite(page, temp, x - (nouvelle_largeur / 2), y - (nouvelle_hauteur / 2), nouvelle_largeur, nouvelle_hauteur);
+
+    /* On libere la memoire */
+    destroy_bitmap(temp);
+}
 /* tick pour les animations */
 int g_tick = 0;
 
@@ -49,15 +70,28 @@ static void degrade_vertical(int y1, int y2, int r1, int g1, int b1, int r2, int
     }
 }
 
+/* FIX : Dessin proportionnel du fond pour éviter d'écraser l'image */
+static void dessiner_fond_proportionnel(BITMAP* bmp)
+{
+    float ratio_w = (float)LARGEUR / bmp->w;
+    float ratio_h = (float)HAUTEUR / bmp->h;
+    float ratio = (ratio_w > ratio_h) ? ratio_w : ratio_h;
+    int new_w = bmp->w * ratio;
+    int new_h = bmp->h * ratio;
+    int offset_x = (LARGEUR - new_w) / 2;
+    int offset_y = (HAUTEUR - new_h) / 2;
+    stretch_blit(bmp, page, 0, 0, bmp->w, bmp->h, offset_x, offset_y, new_w, new_h);
+}
+
 /* Affichage du fond avec etoiles qui scintillent */
 void afficher_fond(int niveau, Etoile* etoiles)
 {
     int i;
     int br;
 
-    /* si on a une image on l'utilise sinon degrade selon le niveau */
+    /* si on a une image on l'utilise avec calcul du ratio, sinon degrade selon le niveau */
     if (fond != NULL) {
-        stretch_blit(fond, page, 0, 0, fond->w, fond->h, 0, 0, LARGEUR, HAUTEUR);
+        dessiner_fond_proportionnel(fond);
     } else {
         if (niveau == 1) {
             degrade_vertical(0, HAUTEUR, 30, 60, 130, 80, 180, 220);
@@ -84,24 +118,27 @@ void afficher_fond(int niveau, Etoile* etoiles)
     rectfill(page, 0, SOL + 6, LARGEUR, BAS_HUD, makecol(50, 30, 70));
 }
 
-/* Affichage du joueur (avec un halo de pas pour donner du peps) */
+/* Affichage du joueur */
 void afficher_joueur(Joueur* j)
 {
     BITMAP* sprite;
     int i;
-
-    /* halo bleu sous les pieds */
-    for (i = 25; i > 5; i = i - 5) {
-        circle(page, j->x + j->tx / 2, j->y + j->ty - 2, i, makecol(80, 180, 255));
-    }
-
     sprite = NULL;
-    if (j->saut == 1) {
+    if (key[KEY_Q] || key[KEY_W] || key[KEY_X]) {
+        if (j->direction == 0) {
+            sprite = saut_droite[0]; /* sd0.bmp */
+        } else {
+            sprite = saut_gauche[0]; /* sg0.bmp */
+        }
+    }
+    /* 2. Sinon, est-ce qu'on saute ? */
+    else if (j->saut == 1) {
         if (j->direction == 0) {
             sprite = saut_droite[j->frame % 2];
         } else {
             sprite = saut_gauche[j->frame % 2];
         }
+
     } else {
         if (j->direction == 0) {
             sprite = marche_droite[j->frame];
@@ -110,23 +147,20 @@ void afficher_joueur(Joueur* j)
         }
     }
 
-    /* si on a un sprite on dessine, sinon on fait un personnage en formes */
+    /* FIX : on utilise stretch_sprite au lieu de draw_sprite pour aligner avec les hitboxes */
     if (sprite != NULL) {
-        draw_sprite(page, sprite, j->x, j->y);
+        stretch_sprite(page, sprite, j->x, j->y, j->tx, j->ty);
     } else {
-        /* corps */
-        rectfill(page, j->x + 5, j->y + 20, j->x + j->tx - 5, j->y + j->ty - 5, makecol(30, 100, 200));
-        /* tete */
-        circlefill(page, j->x + j->tx / 2, j->y + 12, 14, makecol(255, 220, 180));
-        circlefill(page, j->x + j->tx / 2, j->y + 12, 14, makecol(255, 220, 180));
-        /* yeux */
-        if (j->direction == 0) {
-            circlefill(page, j->x + j->tx / 2 + 4, j->y + 10, 2, makecol(0, 0, 0));
-        } else {
-            circlefill(page, j->x + j->tx / 2 - 4, j->y + 10, 2, makecol(0, 0, 0));
-        }
-        /* casque */
-        rectfill(page, j->x + 5, j->y, j->x + j->tx - 5, j->y + 8, makecol(30, 100, 200));
+        allegro_message("Image astronaute manquante !");
+        /* On ferme le programme*/
+        exit(EXIT_FAILURE);
+    }
+    /* DEBUG */
+    {
+        int marge_x = 12;
+        int marge_y = 15;
+        rect(page, j->x + marge_x, j->y + marge_y,
+             j->x + j->tx - marge_x, j->y + j->ty - marge_y, makecol(255, 0, 0));
     }
 }
 
@@ -140,7 +174,8 @@ void afficher_bulles(Bulle* b)
     for (i = 0; i < MAX_BULLES; i++) {
         if (b[i].active == 1) {
             if (bulles_img[b[i].taille] != NULL) {
-                draw_sprite(page, bulles_img[b[i].taille], (int)b[i].x, (int)b[i].y);
+                /* FIX : stretch_sprite pour les bulles */
+                stretch_sprite(page, bulles_img[b[i].taille], (int)b[i].x, (int)b[i].y, b[i].tx, b[i].ty);
             } else {
                 /* on dessine une vraie belle bulle */
                 x = (int)b[i].x + b[i].tx / 2;
@@ -162,24 +197,33 @@ void afficher_bulles(Bulle* b)
                 /* highlight (petit reflet) */
                 circlefill(page, x - r / 3, y - r / 3, r / 4, makecol(255, 255, 255));
             }
+            /* --- DEBUG HITBOX --- */
+            rect(page, (int)b[i].x, (int)b[i].y,
+                 (int)b[i].x + b[i].tx, (int)b[i].y + b[i].ty, makecol(0, 255, 0));
         }
     }
 }
 
-/* Affichage des tirs avec un effet rayon */
+/* Affichage des tirs avec sprites animés */
 void afficher_tirs(Projectile* t)
 {
     int i;
     int cx;
     for (i = 0; i < MAX_TIRS; i++) {
         if (t[i].active == 1) {
-            cx = t[i].x + t[i].tx / 2;
-            /* trainee jaune */
-            rectfill(page, cx - 1, t[i].y, cx + 1, t[i].y + t[i].ty + 6, makecol(255, 255, 0));
-            /* coeur du tir */
-            rectfill(page, t[i].x, t[i].y, t[i].x + t[i].tx, t[i].y + t[i].ty, makecol(255, 200, 0));
-            /* tete du tir */
-            circlefill(page, cx, t[i].y, t[i].tx / 2, makecol(255, 255, 200));
+            if (tir_img[t[i].frame] != NULL) {
+                /* Si l'image existe, on dessine le sprite animé à la bonne taille */
+                stretch_sprite(page, tir_img[t[i].frame], t[i].x, t[i].y, t[i].tx, t[i].ty);
+            } else {
+                /* Coeur du tir (secours si l'image n'est pas trouvée) */
+                cx = t[i].x + t[i].tx / 2;
+                rectfill(page, cx - 1, t[i].y, cx + 1, t[i].y + t[i].ty + 6, makecol(255, 255, 0));
+                rectfill(page, t[i].x, t[i].y, t[i].x + t[i].tx, t[i].y + t[i].ty, makecol(255, 200, 0));
+                circlefill(page, cx, t[i].y, t[i].tx / 2, makecol(255, 255, 200));
+            }
+            /* --- DEBUG HITBOX --- */
+            rect(page, t[i].x, t[i].y,
+                 t[i].x + t[i].tx, t[i].y + t[i].ty, makecol(0, 100, 255));
         }
     }
 }
@@ -235,7 +279,8 @@ void afficher_boss(Boss* b)
     if (b->touche > 0) rouge = 100;
 
     if (boss_img != NULL) {
-        draw_sprite(page, boss_img, (int)b->x, (int)b->y);
+        /* FIX : stretch_sprite pour le boss */
+        stretch_sprite(page, boss_img, (int)b->x, (int)b->y, b->tx, b->ty);
     } else {
         /* corps en grosse bulle violette / rouge */
         circlefill(page, cx + 4, cy + 4, b->tx / 2, makecol(0, 0, 0));
@@ -364,7 +409,6 @@ void afficher_ecran(void)
         blit(page, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
     }
 }
-
 /* Ecran victoire stylise */
 void afficher_victoire(int score)
 {
@@ -376,10 +420,12 @@ void afficher_victoire(int score)
     while (key[KEY_ENTER]) { rest(10); }
 
     while (sortir == 0) {
+        /* On dessine toujours le joli fond en degrade d'abord */
+        degrade_vertical(0, HAUTEUR, 20, 30, 80, 60, 180, 80);
+
+        /* Et on dessine l'image de victoire par-dessus avec transparence (stretch_sprite) */
         if (img_victoire != NULL) {
-            stretch_blit(img_victoire, page, 0, 0, img_victoire->w, img_victoire->h, 0, 0, LARGEUR, HAUTEUR);
-        } else {
-            degrade_vertical(0, HAUTEUR, 20, 30, 80, 60, 180, 80);
+            stretch_sprite(page, img_victoire, LARGEUR/4, HAUTEUR/4, LARGEUR/2, HAUTEUR/2);
         }
 
         /* gros titre qui pulse */
@@ -413,20 +459,18 @@ void afficher_defaite(int score)
     while (key[KEY_ENTER]) { rest(10); }
 
     while (sortir == 0) {
+        /* On dessine le fond en degrade d'abord */
+        degrade_vertical(0, HAUTEUR, 60, 10, 10, 130, 20, 30);
+
+        /* Et on dessine l'image de defaite par-dessus avec transparence (stretch_sprite) */
         if (img_defaite != NULL) {
-            stretch_blit(img_defaite, page, 0, 0, img_defaite->w, img_defaite->h, 0, 0, LARGEUR, HAUTEUR);
-        } else {
-            degrade_vertical(0, HAUTEUR, 60, 10, 10, 130, 20, 30);
+            stretch_sprite(page, img_defaite, LARGEUR/4, HAUTEUR/4, LARGEUR/2, HAUTEUR/2);
         }
 
-        texte_centre_ombre(LARGEUR / 2, HAUTEUR / 2 - 100 + (int)(6 * sin(g_tick * 0.08)),
-                           "GAME OVER", 255, 50, 50);
-        texte_centre_ombre(LARGEUR / 2, HAUTEUR / 2 - 30, "Tu as perdu...", 255, 200, 200);
-
         sprintf(texte, "Score : %d", score);
-        texte_centre_ombre(LARGEUR / 2, HAUTEUR / 2 + 10, texte, 255, 200, 100);
+        texte_centre_ombre(LARGEUR / 2, HAUTEUR - 150, texte, 255, 200, 100);
 
-        texte_centre_ombre(LARGEUR / 2, HAUTEUR - 80,
+        texte_centre_ombre(LARGEUR / 2, HAUTEUR - 100,
                            "Appuie sur ENTREE pour revenir au menu", 200, 200, 200);
 
         afficher_ecran();
@@ -443,8 +487,9 @@ void afficher_decompte(int chiffre)
     char texte[10];
     sprintf(texte, "%d", chiffre);
 
-    /* gros texte au centre */
-    textout_centre_ex(page, font, texte, LARGEUR / 2 + 4, HAUTEUR / 2 + 4, makecol(0, 0, 0), -1);
-    textout_centre_ex(page, font, texte, LARGEUR / 2, HAUTEUR / 2, makecol(255, 255, 0), -1);
-    texte_centre_ombre(LARGEUR / 2, HAUTEUR / 2 + 30, "PRET ?", 255, 255, 255);
+    /* On affiche le chiffre 8 fois plus gros ! (échelle = 8.0) */
+    texte_centre_geant(LARGEUR / 2, HAUTEUR / 2, texte, 255, 255, 0, 8.0);
+
+    /* On affiche "PRET ?" 3 fois plus gros ! (échelle = 3.0) */
+    texte_centre_geant(LARGEUR / 2, HAUTEUR / 2 + 60, "PRET ?", 255, 255, 255, 3.0);
 }
