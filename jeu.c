@@ -31,15 +31,15 @@ void init_bulles_niveau(Bulle* b, int niveau)
 
     /* 1. ON CHOISIT COMBIEN ON EN VEUT SELON LE NIVEAU */
     if (niveau == 1) {
-        nb_meteores = 5;
+        nb_meteores = 2;
         espacement_y = 500; /* Assez espacées pour un début tranquille */
     }
     else if (niveau == 2) {
-        nb_meteores = 10;
+        nb_meteores = 3;
         espacement_y = 400; /* Un peu plus rapprochées */
     }
     else if (niveau == 3) {
-        nb_meteores = 15;
+        nb_meteores = 4;
         espacement_y = 300; /* Pluie dense ! */
     }
 

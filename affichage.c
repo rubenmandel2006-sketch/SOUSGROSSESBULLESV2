@@ -157,10 +157,10 @@ void afficher_joueur(Joueur* j)
     }
     /* DEBUG */
     {
-        int marge_x = 12;
+        /*int marge_x = 12;
         int marge_y = 15;
         rect(page, j->x + marge_x, j->y + marge_y,
-             j->x + j->tx - marge_x, j->y + j->ty - marge_y, makecol(255, 0, 0));
+             j->x + j->tx - marge_x, j->y + j->ty - marge_y, makecol(255, 0, 0));*/
     }
 }
 
@@ -198,8 +198,8 @@ void afficher_bulles(Bulle* b)
                 circlefill(page, x - r / 3, y - r / 3, r / 4, makecol(255, 255, 255));
             }
             /* --- DEBUG HITBOX --- */
-            rect(page, (int)b[i].x, (int)b[i].y,
-                 (int)b[i].x + b[i].tx, (int)b[i].y + b[i].ty, makecol(0, 255, 0));
+            //rect(page, (int)b[i].x, (int)b[i].y,
+                 //(int)b[i].x + b[i].tx, (int)b[i].y + b[i].ty, makecol(0, 255, 0));
         }
     }
 }
@@ -222,8 +222,8 @@ void afficher_tirs(Projectile* t)
                 circlefill(page, cx, t[i].y, t[i].tx / 2, makecol(255, 255, 200));
             }
             /* --- DEBUG HITBOX --- */
-            rect(page, t[i].x, t[i].y,
-                 t[i].x + t[i].tx, t[i].y + t[i].ty, makecol(0, 100, 255));
+            //rect(page, t[i].x, t[i].y,
+                 //t[i].x + t[i].tx, t[i].y + t[i].ty, makecol(0, 100, 255));
         }
     }
 }

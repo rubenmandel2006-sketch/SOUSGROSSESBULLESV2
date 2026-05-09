@@ -86,8 +86,8 @@ int menu_principal(void)
 
         /* gros titre qui flotte (Echelle 5.0 et 2.5) */
         oy = (int)(10 * sin(g_tick * 0.05));
-        texte_o_geant(LARGEUR / 2, 120 + oy, "SUPER BULLES", 100, 220, 255, 5.0);
-        texte_o_geant(LARGEUR / 2, 180 + oy, "* * * v2  * * *", 255, 200, 100, 2.5);
+        texte_o_geant(LARGEUR / 2, 120 + oy, "SOUS GROSSES BULLES", 100, 220, 255, 5.0);
+        texte_o_geant(LARGEUR / 2, 180 + oy, "A.Amouri,G.Sersiron,A.Limame,R.Mandel", 255, 200, 100, 2.5);
 
         /* les choix (Echelle 2.5) */
         if (choix == 1) texte_o_geant(LARGEUR / 2, start_y, "> 1. Lire les regles <", 255, 255, 100, 2.5);
@@ -140,6 +140,8 @@ void saisir_pseudo(char* pseudo)
     pseudo[0] = '\0';
 
     while (key[KEY_ENTER]) { rest(10); }
+
+    clear_keybuf();
 
     while (fini == 0) {
         fond_menu();
